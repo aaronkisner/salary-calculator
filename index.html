@@ -1,0 +1,319 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Salary Calculator</title>
+
+<style>
+:root{
+  --blue:#1976d2;
+  --dark:#12305a;
+  --border:#c5ccd6;
+  --bg:#f3f3f3;
+  --result-border:#9fc5ff;
+}
+
+body{
+  margin:0;
+  padding:18px;
+  background:var(--bg);
+  font-family:Arial,sans-serif;
+  color:#222;
+}
+
+.card{
+  max-width:760px;
+  margin:auto;
+  background:#fff;
+  padding:24px;
+  border-radius:22px;
+  box-shadow:0 4px 18px rgba(0,0,0,.16);
+}
+
+h1{
+  text-align:center;
+  color:var(--dark);
+  margin:0 0 26px;
+}
+
+.top{
+  display:flex;
+  justify-content:flex-start;
+  margin-bottom:24px;
+}
+
+.base{
+  width:230px;
+}
+
+.grid{
+  display:grid;
+  grid-template-columns:repeat(3,1fr);
+  gap:14px;
+}
+
+.projection-grid{
+  display:grid;
+  grid-template-columns:1fr 1fr 1.25fr;
+  gap:14px;
+  align-items:end;
+}
+
+label{
+  display:block;
+  margin-bottom:8px;
+  font-size:17px;
+  font-weight:600;
+}
+
+input,
+.result{
+  width:100%;
+  box-sizing:border-box;
+  padding:12px;
+  font-size:22px;
+  border:1.5px solid var(--border);
+  border-radius:10px;
+  background:#fff;
+}
+
+input:focus{
+  outline:none;
+  border-color:var(--blue);
+  box-shadow:0 0 0 2px rgba(25,118,210,.14);
+}
+
+.result{
+  min-height:53px;
+  border-color:var(--result-border);
+  background:#fbfdff;
+  font-weight:bold;
+}
+
+.section{
+  display:flex;
+  align-items:center;
+  gap:12px;
+  color:var(--blue);
+  font-size:22px;
+  font-weight:bold;
+  margin:30px 0 14px;
+}
+
+.section::before,
+.section::after{
+  content:"";
+  flex:1;
+  height:1px;
+  background:#d0d6de;
+}
+
+.summary-note{
+  margin-top:12px;
+  padding:12px;
+  border-radius:10px;
+  background:#eef6ff;
+  color:var(--dark);
+  text-align:center;
+  font-size:17px;
+  min-height:20px;
+}
+
+button{
+  margin-top:24px;
+  width:100%;
+  padding:14px;
+  font-size:20px;
+  border-radius:10px;
+  border:1px solid #ccc;
+  background:#f5f5f5;
+  cursor:pointer;
+}
+
+.error{
+  margin-top:14px;
+  padding:12px;
+  border-radius:10px;
+  background:#ffe5e5;
+  color:#9b0000;
+  display:none;
+}
+
+@media(max-width:650px){
+  .grid,
+  .projection-grid{
+    grid-template-columns:1fr;
+  }
+
+  .top{
+    justify-content:stretch;
+  }
+
+  .base{
+    width:100%;
+  }
+}
+</style>
+</head>
+
+<body>
+<div class="card">
+
+<h1>Salary Calculator</h1>
+
+<div class="top">
+  <div class="base">
+    <label for="base">Base Rate / Hour</label>
+    <input id="base" type="number" value="66" step="0.01" inputmode="decimal">
+  </div>
+</div>
+
+<div class="grid">
+  <div>
+    <label id="label100" for="hours100"></label>
+    <input id="hours100" type="number" step="0.01" inputmode="decimal">
+  </div>
+
+  <div>
+    <label id="label125" for="hours125"></label>
+    <input id="hours125" type="number" step="0.01" inputmode="decimal">
+  </div>
+
+  <div>
+    <label id="label150" for="hours150"></label>
+    <input id="hours150" type="number" step="0.01" inputmode="decimal">
+  </div>
+</div>
+
+<div class="section">Salary So Far</div>
+<div id="salarySoFar" class="result"></div>
+
+<div class="section">Monthly Projection</div>
+
+<div class="projection-grid">
+  <div>
+    <label for="daysWorked">Days Worked</label>
+    <input id="daysWorked" type="number" step="1" inputmode="numeric">
+  </div>
+
+  <div>
+    <label for="daysInMonth">Workdays in Month</label>
+    <input id="daysInMonth" type="number" step="1" inputmode="numeric">
+  </div>
+
+  <div>
+    <label>Projected Monthly Salary</label>
+    <div id="projectedSalary" class="result"></div>
+  </div>
+</div>
+
+<div id="projectionNote" class="summary-note"></div>
+<div id="error" class="error"></div>
+
+<button onclick="clearAll()">Clear</button>
+
+</div>
+
+<script>
+const base = document.getElementById("base");
+const hours100 = document.getElementById("hours100");
+const hours125 = document.getElementById("hours125");
+const hours150 = document.getElementById("hours150");
+const daysWorked = document.getElementById("daysWorked");
+const daysInMonth = document.getElementById("daysInMonth");
+
+[base, hours100, hours125, hours150, daysWorked, daysInMonth]
+  .forEach(field => field.addEventListener("input", update));
+
+function numberValue(element){
+  return parseFloat(element.value) || 0;
+}
+
+function money(value){
+  return value.toLocaleString("en-US", {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2
+  });
+}
+
+function update(){
+  const baseRate = numberValue(base);
+  const rate100 = baseRate;
+  const rate125 = baseRate * 1.25;
+  const rate150 = baseRate * 1.5;
+
+  document.getElementById("label100").innerText =
+    `100% [${money(rate100)} / hour]`;
+
+  document.getElementById("label125").innerText =
+    `125% [${money(rate125)} / hour]`;
+
+  document.getElementById("label150").innerText =
+    `150% [${money(rate150)} / hour]`;
+
+  const total =
+    numberValue(hours100) * rate100 +
+    numberValue(hours125) * rate125 +
+    numberValue(hours150) * rate150;
+
+  document.getElementById("salarySoFar").innerText = money(total);
+
+  const worked = numberValue(daysWorked);
+  const monthDays = numberValue(daysInMonth);
+  const projectedBox = document.getElementById("projectedSalary");
+  const note = document.getElementById("projectionNote");
+  const error = document.getElementById("error");
+
+  error.style.display = "none";
+  error.innerText = "";
+
+  if (daysWorked.value === "" || daysInMonth.value === ""){
+    projectedBox.innerText = "";
+    note.innerText = "";
+    return;
+  }
+
+  if (worked <= 0){
+    projectedBox.innerText = "";
+    note.innerText = "";
+    error.innerText = "Days Worked must be greater than 0.";
+    error.style.display = "block";
+    return;
+  }
+
+  if (monthDays < worked){
+    projectedBox.innerText = "";
+    note.innerText = "";
+    error.innerText = "Workdays in Month cannot be less than Days Worked.";
+    error.style.display = "block";
+    return;
+  }
+
+  const dailyAverage = total / worked;
+  const projectedSalary = dailyAverage * monthDays;
+  const remainingDays = monthDays - worked;
+
+  projectedBox.innerText = money(projectedSalary);
+  note.innerText =
+    `Daily average: ${money(dailyAverage)} | Remaining workdays: ${remainingDays}`;
+}
+
+function clearAll(){
+  base.value = "66";
+  hours100.value = "";
+  hours125.value = "";
+  hours150.value = "";
+  daysWorked.value = "";
+  daysInMonth.value = "";
+  document.getElementById("projectedSalary").innerText = "";
+  document.getElementById("projectionNote").innerText = "";
+  document.getElementById("error").style.display = "none";
+  update();
+}
+
+update();
+</script>
+
+</body>
+</html>
